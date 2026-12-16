@@ -1,6 +1,8 @@
+#include "TaskManager.h"
 #include <iostream>
 #include <iomanip>
-#include "TaskManager.h"
+#include <fstream>
+#include <sstream>
 TaskManager::TaskManager() : taskID(1) 
 {
 	for (size_t i = 0; i < BUCKETS; i++)
@@ -34,6 +36,18 @@ int TaskManager::findTask(unsigned int searchID)
 	}
 
 	return foundIndex;
+}
+
+void TaskManager::updateTaskList()
+{
+	allTasksList.clear();
+	for (size_t bucket = 0; bucket < BUCKETS; bucket++)
+	{
+		for (size_t index = 0; index < bucketSize[bucket]; index++)
+		{
+			allTasksList.push_back(taskTable[bucket][index]);
+		}
+	}
 }
 
 bool TaskManager::addTask(std::string pTitle, Priority pPriority)
@@ -91,24 +105,115 @@ void TaskManager::displayTask()
 {
 	unsigned int serialNumber = 1;
 
+	updateTaskList();
+
 	std::cout << std::left <<
 		std::setw(6) << "#" <<
 		std::setw(20) << "Title" <<
 		std::setw(10) << "Priority" <<
 		std::setw(9) << "Status" << "\n";
 
-	for (size_t bucket = 0; bucket < BUCKETS; bucket++)
+	for (size_t index = 0; index < allTasksList.size(); index++)
 	{
-		for (size_t index = 0; index < bucketSize[bucket]; index++)
-		{
 
-			std::cout << std::left <<
-				std::setw(6) << serialNumber <<
-				std::setw(20) << taskTable[bucket][index].getTitle() <<
-				std::setw(10) << taskTable[bucket][index].getPriorityString() <<
-				std::setw(9) << taskTable[bucket][index].getIsCompleteString() << "\n";
-			serialNumber++;
-		}
+		std::cout << std::left <<
+			std::setw(6) << serialNumber <<
+			std::setw(20) << allTasksList[index].getTitle() <<
+			std::setw(10) << allTasksList[index].getPriorityString() <<
+			std::setw(9) << allTasksList[index].getIsCompleteString() << "\n";
+		serialNumber++;
+	}
+	
+}
+
+unsigned int TaskManager::convertSrToID(int serialNum)
+{
+	updateTaskList();
+	return allTasksList[serialNum - 1].getID();
+
+}
+
+bool TaskManager::saveToFile(const std::filesystem::path& filePath)
+{
+	std::ofstream outFile(filePath);
+
+	if (!outFile.is_open())
+	{
+		std::cout << "Unable to open file: " << filePath << "\n";
+		return false;
 	}
 
+	updateTaskList();
+
+	for (size_t i = 0; i < allTasksList.size(); i++)
+	{
+		outFile << allTasksList[i].getID() << "|" <<
+			allTasksList[i].getTitle() << "|" <<
+			static_cast<int>(allTasksList[i].getPriority()) << "|" << // static cast converts enum into 0,1,2
+			allTasksList[i].getIsComplete() << "\n";
+	}
+	outFile.close();
+	return true;
+
+}
+bool TaskManager::readFromFile(const std::filesystem::path &filePath)
+{
+
+
+	//open file and verify if successfull
+	std::ifstream inFile(filePath);
+
+	if (!inFile.is_open())
+	{
+		std::cout << "Unable to open file: " << filePath << "\n";
+		return false;
+	}
+
+	//reset state before loading 
+	allTasksList.clear();
+
+	for (size_t bucket = 0; bucket < BUCKETS; bucket++)
+	{
+		taskTable[bucket].clear();
+	}
+
+	for (size_t i = 0; i < BUCKETS; i++)
+	{
+		bucketSize[i] = 0;
+	}
+
+	//load
+	std::string currentLine;
+
+	while (std::getline(inFile, currentLine))
+	{
+		std::istringstream stringStream(currentLine); //converts currentLine to input string stream object
+		std::string inIDString, inTitle, inPriorityString, inStatusString;
+
+		std::getline(stringStream, inIDString, '|');
+		std::getline(stringStream, inTitle, '|');
+		std::getline(stringStream, inPriorityString, '|');
+		std::getline(stringStream, inStatusString, '|');
+
+		unsigned int inID = std::stoul(inIDString);
+		int inPriorityInt = std::stoi(inPriorityString);
+
+		if (inPriorityInt > 2 || inPriorityInt < 0)
+		{
+			continue;
+		}
+		
+		Priority inPriority = static_cast<Priority>(inPriorityInt);
+
+		Task newTask(inID, inTitle, inPriority, inStatusString == "1");
+
+		size_t bucket = getBucket(inID);
+		taskTable[bucket].push_back(newTask);
+		bucketSize[bucket]++;
+	}
+
+
+	inFile.close();
+
+	return true; 
 }

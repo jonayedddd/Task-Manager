@@ -1,9 +1,16 @@
+#include "task.h"
+#include "TaskManager.h"
+#include "FileHandler.h"
 #include <iostream>
 #include <string>
 #include <vector>
 #include <iomanip>
-#include "TaskManager.h"
-#include "task.h"
+#include <cstdlib>
+#include <algorithm>
+#include <ctime>
+#include <fstream>
+#include <sstream>
+
 
 int main()
 {
@@ -13,17 +20,15 @@ int main()
     if(test)
     {  
         TaskManager taskMang1;
-        taskMang1.addTask("I", HIGH);
-        taskMang1.addTask("WHAT", HIGH);
-        taskMang1.addTask("DO", HIGH);
+       
+       
+
+        std::filesystem::path roamingAppDataPath = getRoamingAppDataDirectory();
+        TaskDirectories taskDirectories = initTaskDirectory(roamingAppDataPath);
+        taskMang1.readFromFile(taskDirectories.OtherDir / "all.txt");
         taskMang1.displayTask();
         std::cout << "\n";
-        taskMang1.deleteTask(2);
-        taskMang1.displayTask();
-        std::cout << "\n";
-        taskMang1.completeTask(1);
-        taskMang1.displayTask();
-        std::cout << "\n";
+
     }
 }
 

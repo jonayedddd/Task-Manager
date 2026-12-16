@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Task Manager/Task Manager.vcxproj" />
+  <Project Path="Task Manager/Task Manager.vcxproj" Id="e50a6d0d-5c69-45f7-9413-718307a1b855" />
 </Solution>
