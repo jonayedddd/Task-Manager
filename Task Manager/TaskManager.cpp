@@ -129,6 +129,11 @@ void TaskManager::displayTask()
 unsigned int TaskManager::convertSrToID(int serialNum)
 {
 	updateTaskList();
+	int index = serialNum - 1;
+	if (index < 0 || index >= allTasksList.size())
+	{
+		return 0;
+	}
 	return allTasksList[serialNum - 1].getID();
 
 }

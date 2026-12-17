@@ -46,3 +46,11 @@ std::string getTodayString()
 	std::strftime(todayString, sizeof(todayString), "%a_%d_%b_%Y", &timeStruct); //Formats todayString according to tm struct
 	return todayString; //Converts to string and returns
 }
+
+std::filesystem::path getTodayPath(const std::filesystem::path& dailyTasksDirPath)
+{
+	std::string todayString = getTodayString();
+	todayString += ".txt";
+
+	return (dailyTasksDirPath / todayString);
+}
